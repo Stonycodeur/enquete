@@ -25,7 +25,15 @@ const db={
 };
 const missing={write(){throw Error('Base de données non configurée')}};
 const store=process.env.DB_HOST?db:local?files:{...missing,read:missing.write,all:missing.write,remove:missing.write};
-const config=async()=>await store.read('config.json')||seed;
+function merge(cfg){
+ for(const f of cfg.questionnaires){const out=[];
+  for(const q of f.questions){const prev=out.at(-1);
+   if(prev?.precision&&q.label.startsWith('Comment ces manquements'))prev.precision2=q.label;
+   else if(prev?.type==='single'&&q.type==='multi'&&/^Si oui, les?quel/i.test(q.label))Object.assign(prev,{sublabel:q.label,suboptions:q.options,when:'Oui',precision:'Autres : précisez'});
+   else out.push({...q})}
+  f.questions=out}
+ return cfg}
+const config=async()=>merge(structuredClone(await store.read('config.json')||seed));
 const safe=s=>/^[\w-]+$/.test(s||'');
 const hash=s=>crypto.createHash('sha256').update(String(s)).digest();
 export default async function handler(req,res){
@@ -44,9 +52,13 @@ export default async function handler(req,res){
    const answers={};
    for(const q of f.questions){
     const x=body.answers?.[q.id]||{};
-    const v=Array.isArray(x.v)?x.v.map(String).slice(0,50):String(x.v??'').slice(0,5000),p=String(x.p||'').slice(0,5000);
+    const v=Array.isArray(x.v)?x.v.map(String).slice(0,50):String(x.v??'').slice(0,5000),shown=!q.when||[].concat(v).includes(q.when);
+    const s2=shown&&q.suboptions?.length&&Array.isArray(x.s)?x.s.map(String).filter(o=>q.suboptions.includes(o)):[];
+    if(shown&&v.length&&q.suboptions?.length&&!s2.length)return send(400,{error:'Cochez au moins un choix : '+q.sublabel});
+    let p=String(x.p||'').slice(0,5000);const p2=String(x.p2||'').slice(0,5000);
+    if(p2)p=(p?q.precision+' '+p+'\n':'')+q.precision2+' '+p2;
     if(q.required&&!v.length)return send(400,{error:'Réponse obligatoire : '+q.label});
-    if(v.length||p)answers[q.id]={label:q.label,v,p};
+    if(v.length||p)answers[q.id]={label:q.label,v,p,...(s2.length?{s:s2}:{})};
    }
    if(!f.questions.some(q=>!q.today&&answers[q.id]))return send(400,{error:'Le questionnaire est vide.'});
    const id=Date.now()+'-'+crypto.randomBytes(4).toString('hex');
