@@ -2,19 +2,25 @@ const COLORS=['#0f6b4f','#f2c230','#2a62ad','#b3362c','#7a5aa6','#e07b39','#3aa6
 /* Image complète : titre, graphique avec légende, tableau */
 function figure(card){
  const W=1000,o=document.createElement('canvas'),x=o.getContext('2d'),src=$('canvas',card);
- const font=b=>x.font=`${b?'bold ':''}${b?20:17}px sans-serif`;
+ const font=(b,s=17)=>x.font=`${b?'bold ':''}${s}px sans-serif`;
  const wrap=(t,w)=>{const l=[''];t.split(' ').forEach(m=>{const s=(l.at(-1)+' '+m).trim();x.measureText(s).width>w&&l.at(-1)?l.push(m):l[l.length-1]=s});return l};
- font(true);const title=wrap($('h3',card).textContent,W-40);
- font();const rws=$$('tr',card).map(tr=>[...tr.cells].map(c=>c.textContent)).map(c=>({c,l:wrap(c[0],600)}));
+ font(true,20);const title=cfg.settings.pngTitle===false?[]:wrap($('h3',card).textContent,W-40);
+ const cols=[20,640,800,980],line=$('select',card).value==='line';
+ const trs=$$('tr',card).map((tr,i)=>{const c=[...tr.cells].map(t=>t.textContent),bold=!i||tr.className==='sum';font(bold);const l=wrap(c[0],570);return{c,l,bold,head:!i,sum:tr.className==='sum',h:l.length*22+16}});
  const w=Math.min(W-40,src.clientWidth),h=w*src.clientHeight/src.clientWidth;
- o.width=W;o.height=title.length*26+h+rws.reduce((s,r)=>s+r.l.length*22+12,0)+60;
- x.fillStyle='#fff';x.fillRect(0,0,W,o.height);x.fillStyle='#14251f';font(true);let y=30;
- title.forEach(t=>{x.fillText(t,20,y);y+=26});x.drawImage(src,(W-w)/2,y,w,h);y+=h+16;
- const line=$('select',card).value==='line';
- rws.forEach((r,i)=>{font(!i);x.fillStyle='#14251f';
-  r.l.forEach((t,j)=>x.fillText(t,52,y+20+j*22));x.fillText(r.c[1],680,y+20);x.fillText(r.c[2],800,y+20);
-  if(i){x.fillStyle=COLORS[line?0:(i-1)%COLORS.length];x.fillRect(24,y+7,16,16)}
-  y+=r.l.length*22+12;x.fillStyle='#cfdad5';x.fillRect(20,y,W-40,1)});
+ let y=title.length?title.length*26+20:10;
+ o.width=W;o.height=y+h+24+trs.reduce((s,r)=>s+r.h,0)+16;
+ x.fillStyle='#fff';x.fillRect(0,0,W,o.height);
+ x.fillStyle='#14251f';font(true,20);title.forEach((t,i)=>x.fillText(t,20,30+i*26));
+ x.drawImage(src,(W-w)/2,y,w,h);y+=h+24;
+ x.strokeStyle='#9fb0a9';x.lineWidth=1;
+ trs.forEach((r,i)=>{
+  if(r.head||r.sum){x.fillStyle=r.head?'#dce8e3':'#f3f6f4';x.fillRect(20,y,960,r.h)}
+  [0,1,2].forEach(k=>x.strokeRect(cols[k],y,cols[k+1]-cols[k],r.h));
+  x.fillStyle='#14251f';font(r.bold);x.textAlign='left';r.l.forEach((t,j)=>x.fillText(t,58,y+25+j*22));
+  x.textAlign='center';x.fillText(r.c[1],720,y+r.h/2+6);x.fillText(r.c[2],890,y+r.h/2+6);x.textAlign='left';
+  if(!r.head&&!r.sum){x.fillStyle=COLORS[line?0:(i-1)%COLORS.length];x.fillRect(32,y+r.h/2-8,16,16)}
+  y+=r.h});
  return o}
 function savePng(cards,name){
  const figs=cards.map(figure),o=document.createElement('canvas');
