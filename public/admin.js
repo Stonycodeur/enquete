@@ -10,16 +10,18 @@ function login(msg=''){app.innerHTML=`<h1>Administration</h1><form class="card">
 async function render(){
  charts.forEach(c=>c.destroy());charts=[];cur=Math.max(0,Math.min(cur,cfg.questionnaires.length-1));
  const f=cfg.questionnaires[cur];
- app.innerHTML=`<div class="noprint"><h1>Administration</h1><div class="row">${[['resp','Réponses'],['stats','Graphiques'],['edit','Questions'],['set','Paramètres']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'':'alt'}">${l}</button>`).join('')}</div>
- ${tab!=='set'?`<div class="row"><select id="sel">${cfg.questionnaires.map((x,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${tab==='edit'?'<button class="alt" id="newf">Nouveau questionnaire</button>':''}</div>`:''}</div><div id="view">Chargement…</div>`;
+ app.innerHTML=`<div class="noprint"><h1>Administration</h1><div class="row">${[['resp','Réponses'],['stats','Graphiques'],['syn','Résultats et interprétations'],['nr','Non-réponses'],['edit','Questions'],['set','Paramètres']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'':'alt'}">${l}</button>`).join('')}</div>
+ ${tab!=='set'&&tab!=='nr'?`<div class="row"><select id="sel">${cfg.questionnaires.map((x,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${tab==='edit'?'<button class="alt" id="newf">Nouveau questionnaire</button>':''}</div>`:''}</div><div id="view">Chargement…</div>`;
  $$('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
  if($('#sel'))$('#sel').onchange=e=>{cur=+e.target.value;render()};
  if($('#newf'))$('#newf').onclick=()=>{cfg.questionnaires.push({id:uid(),name:'Nouveau',open:false,questions:[]});cur=cfg.questionnaires.length-1;render()};
+ $('#view').oninput=null;
  if(tab==='set')return settings();
+ if(tab==='nr')return nonReponses();
  if(!f)return $('#view').textContent='Aucun questionnaire.';
  if(tab==='edit')return editor(f);
  try{rows=await call('responses',null,'&q='+f.id)}catch(e){return $('#view').textContent=e.message}
- tab==='resp'?table(f):stats(f)}
+ tab==='resp'?table(f):tab==='syn'?synthese(f):stats(f)}
 function matrix(f){const cols=numbers(f);
  rows.forEach(r=>Object.entries(r.answers).forEach(([k,a])=>cols.has(k)||cols.set(k,a.label+' (ancienne question)')));
  return [['Date','E-mail',...[...cols.values()].flatMap(l=>[l,l+' - précision'])],
@@ -54,7 +56,7 @@ function stats(f){
    c=new Chart($('canvas',d),{type:sel.value,data:{labels:labels.map(l=>l.length>30?l.slice(0,29)+'…':l),datasets:[{label:'Effectif',data,backgroundColor:line?colors[0]:colors,borderColor:line?colors[0]:'#fff'}]},
    options:{maintainAspectRatio:false,animation:false,plugins:{legend:{display:round}},scales:round?{}:{y:{beginAtZero:true,ticks:{precision:0}}}}});charts.push(c)};
   draw();sel.onchange=draw;
-  $('button',d).onclick=()=>{const src=$('canvas',d),o=document.createElement('canvas');o.width=src.width;o.height=src.height;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(src,0,0);download(title.slice(0,50)+'.png',o.toDataURL())}}
+  $('button',d).onclick=()=>savePng([d],title)}
  function textBlock(title,list){const d=document.createElement('div');d.className='card';d.innerHTML=`<h3>${esc(title)}</h3>${list.length?`<ul>${list.map(t=>`<li><p>${esc(t)}</p></li>`).join('')}</ul>`:'<p>Aucune réponse.</p>'}`;out.append(d)}
  let last;
  qs.filter(x=>scope==='all'||(scope[0]==='s'?x.sec===secs[+scope.slice(1)]:x.q.id===scope.slice(1))).forEach(({q,sec})=>{
@@ -66,16 +68,8 @@ function stats(f){
    if(q.suboptions?.length)block(`${title} - ${q.sublabel}`,q.suboptions,q.suboptions.map(o=>answers.filter(a=>a.s?.includes(o)).length),'bar');
    const p=answers.map(a=>a.p).filter(Boolean);if(p.length)textBlock(`${title} - précisions`,p);
   }else textBlock(title,answers.map(val).filter(Boolean))});
- $('#png').onclick=()=>{
-  const cards=$$('.card',out).filter(d=>$('canvas',d));if(!cards.length)return alert('Aucun graphique dans cette sélection (questions à réponse libre).');
-  const W=1000,o=document.createElement('canvas'),x=o.getContext('2d');
-  const wrap=t=>{const lines=[''];t.split(' ').forEach(m=>{const l=(lines.at(-1)+' '+m).trim();x.measureText(l).width>W-40&&lines.at(-1)?lines.push(m):lines[lines.length-1]=l});return lines};
-  x.font='bold 20px sans-serif';
-  const items=cards.map(d=>{const c=$('canvas',d),lines=wrap($('h3',d).textContent),w=Math.min(W-40,c.clientWidth),h=w*c.clientHeight/c.clientWidth;return{c,lines,w,h}});
-  o.width=W;o.height=items.reduce((s,i)=>s+i.h+i.lines.length*26+40,0);
-  x.fillStyle='#fff';x.fillRect(0,0,W,o.height);x.fillStyle='#14251f';x.font='bold 20px sans-serif';let y=20;
-  items.forEach(i=>{i.lines.forEach(l=>{x.fillText(l,20,y+18);y+=26});x.drawImage(i.c,20,y,i.w,i.h);y+=i.h+40});
-  download(`graphiques-${f.id}.png`,o.toDataURL())};
+ $('#png').onclick=()=>{const cards=$$('.card',out).filter(d=>$('canvas',d));
+  cards.length?savePng(cards,`graphiques-${f.id}`):alert('Aucun graphique dans cette sélection (questions à réponse libre).')};
  if(scope==='all'){const days={};rows.forEach(r=>{const k=r.date.slice(0,10);days[k]=(days[k]||0)+1});
   out.insertAdjacentHTML('beforeend','<h2>Suivi de la collecte</h2>');block('Réponses reçues par jour',Object.keys(days),Object.values(days),'line')}}
 async function save(){try{await call('save',cfg);$('.msg').textContent='Modifications enregistrées.'}catch(e){$('.msg').textContent=e.message}}
