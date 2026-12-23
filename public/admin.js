@@ -22,13 +22,13 @@ async function render(){
  tab==='resp'?table(f):stats(f)}
 function matrix(f){const cols=numbers(f);
  rows.forEach(r=>Object.entries(r.answers).forEach(([k,a])=>cols.has(k)||cols.set(k,a.label+' (ancienne question)')));
- return [['Date','E-mail',...[...cols.values()].flatMap(l=>[l,l+' – précision'])],
+ return [['Date','E-mail',...[...cols.values()].flatMap(l=>[l,l+' - précision'])],
   ...rows.map(r=>[new Date(r.date).toLocaleString('fr-FR'),r.email||'Anonyme',...[...cols.keys()].flatMap(k=>[val(r.answers[k]),r.answers[k]?.p||''])])]}
 function download(name,data,type){const a=document.createElement('a');a.href=type?URL.createObjectURL(new Blob([data],{type})):data;a.download=name;a.click()}
 const csv=m=>'\ufeff'+m.map(r=>r.map(c=>{c=String(c);if(/^[=+\-@]/.test(c))c="'"+c;return `"${c.replace(/"/g,'""')}"`}).join(';')).join('\r\n');
 function table(f){
  $('#view').innerHTML=`<p><b>${rows.length}</b> réponse(s)</p><div class="row noprint"><button id="csv">Exporter pour Excel (CSV)</button><button class="alt" id="json">Exporter en JSON</button><button class="alt" id="pdf">Imprimer / PDF</button></div>
- ${rows.map((r,i)=>`<details class="card"><summary>${esc(new Date(r.date).toLocaleString('fr-FR'))} – ${esc(r.email||'Anonyme')}</summary>${Object.values(r.answers).map(a=>`<p><b>${esc(a.label)}</b>\n${esc(val(a))}${a.p?'\nPrécision : '+esc(a.p):''}</p>`).join('')}<button class="danger noprint" data-del="${i}">Supprimer cette réponse</button></details>`).join('')}`;
+ ${rows.map((r,i)=>`<details class="card"><summary>${esc(new Date(r.date).toLocaleString('fr-FR'))} - ${esc(r.email||'Anonyme')}</summary>${Object.values(r.answers).map(a=>`<p><b>${esc(a.label)}</b>\n${esc(val(a))}${a.p?'\nPrécision : '+esc(a.p):''}</p>`).join('')}<button class="danger noprint" data-del="${i}">Supprimer cette réponse</button></details>`).join('')}`;
  $('#csv').onclick=()=>download(`reponses-${f.id}.csv`,csv(matrix(f)),'text/csv');
  $('#json').onclick=()=>download(`reponses-${f.id}.json`,JSON.stringify(rows,null,2),'application/json');
  $('#pdf').onclick=()=>{$$('details').forEach(d=>d.open=true);print()};
@@ -42,7 +42,7 @@ function stats(f){
  const v=$('#view');v.innerHTML=`<p><b>${rows.length}</b> réponse(s)</p><div class="row noprint"><select id="scope" aria-label="Contenu affiché">${opt('all','Questionnaire complet')}<optgroup label="Par bloc">${secs.map((s,i)=>opt('s'+i,s)).join('')}</optgroup><optgroup label="Par question">${qs.map(x=>opt('q'+x.q.id,nums.get(x.q.id))).join('')}</optgroup></select><button id="png">Télécharger les graphiques affichés (PNG)</button><button class="alt" id="pdf">Imprimer / PDF</button></div><h2 id="titre"></h2><div id="out"></div>`;
  const out=$('#out'),sel=$('#scope');sel.value=scope;if(!sel.value)sel.value=scope='all';
  sel.onchange=()=>{scope=sel.value;charts.forEach(c=>c.destroy());charts=[];stats(f)};
- $('#titre').textContent=`${f.name} – ${sel.selectedOptions[0].textContent}`;
+ $('#titre').textContent=`${f.name} - ${sel.selectedOptions[0].textContent}`;
  $('#pdf').onclick=()=>print();
  const colors=['#0f6b4f','#f2c230','#2a62ad','#b3362c','#7a5aa6','#e07b39','#3aa6a0','#777'];
  function block(title,labels,data,kind){
@@ -63,7 +63,7 @@ function stats(f){
   if(['single','multi','scale'].includes(q.type)){
    const labels=q.type==='scale'?['1','2','3','4','5']:q.options;
    block(title,labels,labels.map(o=>answers.filter(a=>[].concat(a.v).includes(o)).length),q.type==='single'?'doughnut':'bar');
-   const p=answers.map(a=>a.p).filter(Boolean);if(p.length)textBlock(`${title} – précisions`,p);
+   const p=answers.map(a=>a.p).filter(Boolean);if(p.length)textBlock(`${title} - précisions`,p);
   }else textBlock(title,answers.map(val).filter(Boolean))});
  $('#png').onclick=()=>{
   const cards=$$('.card',out).filter(d=>$('canvas',d));if(!cards.length)return alert('Aucun graphique dans cette sélection (questions à réponse libre).');
