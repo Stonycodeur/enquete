@@ -4,7 +4,7 @@ const {default:handler}=await import('./api/index.js');
 const local=process.argv.includes('--local'),port=process.env.PORT||3000;
 const types={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml'};
 const pages={'/':'index.html','/admin':'admin.html','/admin/':'admin.html'};
-const files=['index.html','admin.html','style.css','common.js','app.js','admin.js','favicon.svg'];
+const files=['index.html','admin.html','style.css','common.js','app.js','admin.js','analyse.js','favicon.svg'];
 const server=http.createServer(async(req,res)=>{
  const p=req.url.split('?')[0];
  if(p==='/api')return handler(req,res);
