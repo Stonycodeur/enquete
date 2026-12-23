@@ -73,6 +73,11 @@ export default async function handler(req,res){
    await store.write('config.json',body);return send(200,{ok:true});
   }
   if(!safe(qid))return send(400,{error:'Questionnaire inconnu'});
+  if(a==='analyses'){
+   const key=`analyses/${qid}.json`;
+   if(req.method==='POST'){await store.write(key,body);return send(200,{ok:true})}
+   return send(200,await store.read(key)||{});
+  }
   if(a==='responses'){
    return send(200,(await store.all(`reponses/${qid}/`)).filter(Boolean));
   }
