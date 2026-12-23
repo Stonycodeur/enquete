@@ -41,7 +41,7 @@ function stats(f){
  f.questions.forEach(q=>{if(q.section)sec=q.section;if(!q.ident)qs.push({q,sec})});
  const secs=[...new Set(qs.map(x=>x.sec).filter(Boolean))];
  const opt=(v,l)=>`<option value="${esc(v)}">${esc(l)}</option>`;
- const v=$('#view');v.innerHTML=`<p><b>${rows.length}</b> réponse(s)</p><div class="row noprint"><select id="scope" aria-label="Contenu affiché">${opt('all','Questionnaire complet')}<optgroup label="Par bloc">${secs.map((s,i)=>opt('s'+i,s)).join('')}</optgroup><optgroup label="Par question">${qs.map(x=>opt('q'+x.q.id,nums.get(x.q.id))).join('')}</optgroup></select><button id="png">Télécharger les graphiques affichés (PNG)</button><button class="alt" id="pdf">Imprimer / PDF</button></div><h2 id="titre"></h2><div id="out"></div>`;
+ const v=$('#view');v.innerHTML=`<p><b>${rows.length}</b> réponse(s)</p><div class="row noprint"><select id="scope" aria-label="Contenu affiché">${opt('all','Questionnaire complet')}<optgroup label="Par bloc">${secs.map((s,i)=>opt('s'+i,s)).join('')}</optgroup><optgroup label="Par question">${qs.map(x=>opt('q'+x.q.id,nums.get(x.q.id))).join('')}</optgroup></select><button id="png">Télécharger les graphiques affichés</button><button class="alt" id="pdf">Imprimer / PDF</button></div><h2 id="titre"></h2><div id="out"></div>`;
  const out=$('#out'),sel=$('#scope');sel.value=scope;if(!sel.value)sel.value=scope='all';
  sel.onchange=()=>{scope=sel.value;charts.forEach(c=>c.destroy());charts=[];stats(f)};
  $('#titre').textContent=`${f.name} - ${sel.selectedOptions[0].textContent}`;
@@ -49,15 +49,15 @@ function stats(f){
  const colors=['#0f6b4f','#f2c230','#2a62ad','#b3362c','#7a5aa6','#e07b39','#3aa6a0','#777'];
  function block(title,labels,data,kind){
   const d=document.createElement('div');d.className='card';
-  d.innerHTML=`<h3>${esc(title)}</h3><div class="row noprint"><select aria-label="Type de graphique"><option value="bar">Histogramme</option><option value="pie">Circulaire</option><option value="doughnut">Anneau</option><option value="line">Courbe</option></select><button class="alt">Télécharger (PNG)</button></div><div class="chart"><canvas></canvas></div>
+  d.innerHTML=`<h3>${esc(title)}</h3><div class="row noprint"><select aria-label="Type de graphique"><option value="bar">Histogramme</option><option value="pie">Circulaire</option><option value="doughnut">Anneau</option><option value="line">Courbe</option></select><button class="alt">Télécharger</button></div><div class="chart"><canvas></canvas></div>
   <div class="scroll"><table><tr><th>Réponse</th><th>Effectif</th><th>% des répondants</th></tr>${labels.map((l,i)=>`<tr><td>${esc(l)}</td><td>${data[i]}</td><td>${pct(data[i],rows.length)}</td></tr>`).join('')}${(()=>{const sum=(l,n,p)=>`<tr class="sum"><td>${l}</td><td>${n}</td><td>${p}</td></tr>`,none=rows.length-data.reduce((t,n)=>t+n,0);
    return kind==='doughnut'?(cfg.settings.rowNone&&none>0?sum('Sans réponse',none,pct(none,rows.length)):'')+(cfg.settings.rowTotal?sum('Total',rows.length,pct(rows.length,rows.length)):''):cfg.settings.rowTotal?sum('Nombre total de répondants',rows.length,''):''})()}</table></div>`;
   out.append(d);let c;const sel=$('select',d);sel.value=kind;
   const draw=()=>{c?.destroy();const round=['pie','doughnut'].includes(sel.value),line=sel.value==='line';
-   c=new Chart($('canvas',d),{type:sel.value,data:{labels:labels.map(l=>l.length>30?l.slice(0,29)+'…':l),datasets:[{label:'Effectif',data,backgroundColor:line?colors[0]:colors,borderColor:line?colors[0]:'#fff'}]},
+   c=new Chart($('canvas',d),{plugins:[valuesPlugin],type:sel.value,data:{labels:labels.map(l=>l.length>30?l.slice(0,29)+'…':l),datasets:[{label:'Effectif',data,backgroundColor:line?colors[0]:colors,borderColor:line?colors[0]:'#fff'}]},
    options:{maintainAspectRatio:false,animation:false,plugins:{legend:{display:round}},scales:round?{}:{y:{beginAtZero:true,ticks:{precision:0}}}}});charts.push(c)};
   draw();sel.onchange=draw;
-  $('button',d).onclick=()=>savePng([d],title)}
+  $('button',d).onclick=()=>chooseFormat([d],title)}
  function textBlock(title,list){const d=document.createElement('div');d.className='card';d.innerHTML=`<h3>${esc(title)}</h3>${list.length?`<ul>${list.map(t=>`<li><p>${esc(t)}</p></li>`).join('')}</ul>`:'<p>Aucune réponse.</p>'}`;out.append(d)}
  let last;
  qs.filter(x=>scope==='all'||(scope[0]==='s'?x.sec===secs[+scope.slice(1)]:x.q.id===scope.slice(1))).forEach(({q,sec})=>{
@@ -70,7 +70,7 @@ function stats(f){
    const p=answers.map(a=>a.p).filter(Boolean);if(p.length)textBlock(`${title} - précisions`,p);
   }else textBlock(title,answers.map(val).filter(Boolean))});
  $('#png').onclick=()=>{const cards=$$('.card',out).filter(d=>$('canvas',d));
-  cards.length?savePng(cards,`graphiques-${f.id}`):alert('Aucun graphique dans cette sélection (questions à réponse libre).')};
+  cards.length?chooseFormat(cards,`graphiques-${f.id}`):alert('Aucun graphique dans cette sélection (questions à réponse libre).')};
  if(scope==='all'){const days={};rows.forEach(r=>{const k=r.date.slice(0,10);days[k]=(days[k]||0)+1});
   out.insertAdjacentHTML('beforeend','<h2>Suivi de la collecte</h2>');block('Réponses reçues par jour',Object.keys(days),Object.values(days),'line')}}
 async function save(){try{await call('save',cfg);$('.msg').textContent='Modifications enregistrées.'}catch(e){$('.msg').textContent=e.message}}
@@ -80,7 +80,7 @@ const bar='<div class="row"><button id="save">Enregistrer</button><span class="m
 function settings(){const s=cfg.settings;
  $('#view').innerHTML=`<div class="card">${inp(s,'title','Titre')}<p>Texte d’accueil</p><textarea data-k="intro">${esc(s.intro)}</textarea>
  ${inp(s,'emailRequired','Obliger l’adresse e-mail pour répondre (sinon l’anonymat est permis)','checkbox')}<label><input type="checkbox" data-k="pngTitle" ${s.pngTitle!==false?'checked':''}>Inclure le titre de la question dans les images de graphiques téléchargées</label>
- ${inp(s,'rowNone','Ajouter la ligne « Sans réponse » dans les tableaux des graphiques (choix unique)','checkbox')}${inp(s,'rowTotal','Ajouter la ligne « Total » dans les tableaux des graphiques','checkbox')}
+ ${inp(s,'chartValues','Afficher les valeurs sur les graphiques (ex. 5 (62,5 %))','checkbox')}${inp(s,'rowNone','Ajouter la ligne « Sans réponse » dans les tableaux des graphiques (choix unique)','checkbox')}${inp(s,'rowTotal','Ajouter la ligne « Total » dans les tableaux des graphiques','checkbox')}
  ${inp(s,'proposeNext','Proposer le questionnaire suivant après l’envoi','checkbox')}
  <p>Parcours</p><select data-k="mode"><option value="choix">Le répondant choisit son profil</option><option value="suite" ${s.mode==='suite'?'selected':''}>Les questionnaires s’enchaînent dans l’ordre</option></select>
  ${inp(s,'deadline','Date limite (vide : aucune)','date')}</div>${bar}`;
