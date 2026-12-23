@@ -63,7 +63,7 @@ function stats(f){
   if(['single','multi','scale'].includes(q.type)){
    const labels=q.type==='scale'?['1','2','3','4','5']:q.options;
    block(title,labels,labels.map(o=>answers.filter(a=>[].concat(a.v).includes(o)).length),q.type==='single'?'doughnut':'bar');
-   if(q.suboptions?.length)block(`${title} – ${q.sublabel}`,q.suboptions,q.suboptions.map(o=>answers.filter(a=>a.s?.includes(o)).length),'bar');
+   if(q.suboptions?.length)block(`${title} - ${q.sublabel}`,q.suboptions,q.suboptions.map(o=>answers.filter(a=>a.s?.includes(o)).length),'bar');
    const p=answers.map(a=>a.p).filter(Boolean);if(p.length)textBlock(`${title} - précisions`,p);
   }else textBlock(title,answers.map(val).filter(Boolean))});
  $('#png').onclick=()=>{
