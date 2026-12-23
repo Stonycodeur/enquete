@@ -20,16 +20,20 @@ function form(f){const req=cfg.settings.emailRequired;let n=0;
  show(`<progress value="0" max="${f.questions.length}"></progress><h2>Questionnaire ${esc(f.name)}</h2><form>
  <div class="card"><b>${req?'Adresse e-mail (obligatoire)':'Adresse e-mail (laissez vide pour rester anonyme)'}</b><input type="email" name="email" ${req?'required':''}></div>
  ${f.questions.map(q=>`${q.section?`<h3>${esc(q.section)}</h3>`:''}<div class="card q" data-q="${q.id}"><b>${q.ident?'':++n+'. '}${esc(q.label)}${q.required?' *':''}</b>${field(q)}
-  ${q.precision?`<div class="prec" hidden><p>${esc(q.precision)}</p><textarea data-p="${q.id}" aria-label="${esc(q.precision)}"></textarea></div>`:''}</div>`).join('')}
+  ${q.precision||q.suboptions?.length?`<div class="prec" hidden>${q.suboptions?.length?`<p>${esc(q.sublabel)}</p>${q.suboptions.map(o=>`<label><input type="checkbox" name="${q.id}_s" value="${esc(o)}">${esc(o)}</label>`).join('')}`:''}
+  ${[['p',q.precision],['p2',q.precision2]].map(([k,l])=>l?`<div class="${k}"><p>${esc(l)}</p><textarea data-k="${k}" aria-label="${esc(l)}"></textarea></div>`:'').join('')}</div>`:''}</div>`).join('')}
  <p class="error" role="alert"></p><button>Envoyer mes réponses</button> <button type="button" class="alt" id="back">Retour à l’accueil</button></form>`);
  const el=$('form'),read=q=>{const i=$$(`[name="${q.id}"]`,el);return q.type==='multi'?i.filter(x=>x.checked).map(x=>x.value):['single','scale'].includes(q.type)?i.find(x=>x.checked)?.value||'':i[0].value.trim()};
- const refresh=()=>{let k=0;f.questions.forEach(q=>{const v=read(q);if(v.length)k++;const p=$(`[data-q="${q.id}"] .prec`,el);if(p)p.hidden=q.when?![].concat(v).includes(q.when):!v.length});$('progress').value=k};
+ const subs=q=>$$(`[name="${q.id}_s"]:checked`,el).map(x=>x.value);
+ const refresh=()=>{let k=0;f.questions.forEach(q=>{const v=read(q);if(v.length)k++;const p=$(`[data-q="${q.id}"] .prec`,el);if(p){p.hidden=q.when?![].concat(v).includes(q.when):!v.length;if(q.suboptions?.length&&$('.p',p))$('.p',p).hidden=!subs(q).includes('Autres')}});$('progress').value=k};
  el.oninput=refresh;refresh();$('#back').onclick=home;
  el.onsubmit=async e=>{e.preventDefault();const err=$('.error'),btn=$('button',el);err.textContent='';
   const answers={};
   for(const q of f.questions){const v=read(q),card=$(`[data-q="${q.id}"]`,el),p=$('.prec',card);
    if(q.required&&!v.length){err.textContent='Répondez aux questions marquées d’un *.';card.scrollIntoView();return}
-   answers[q.id]={v,p:p&&!p.hidden?$('textarea',p).value:''}}
+   const open=p&&!p.hidden,text=k=>{const t=open&&$(`[data-k="${k}"]`,p);return t&&!t.closest('.'+k).hidden?t.value:''};
+   if(open&&q.suboptions?.length&&!subs(q).length){err.textContent='Cochez au moins un choix : '+q.sublabel;card.scrollIntoView();return}
+   answers[q.id]={v,s:open?subs(q):[],p:text('p'),p2:text('p2')}}
   btn.disabled=true;
   try{await api('submit',{qid:f.id,email:el.elements.email.value,answers});
    try{sessionStorage.done=JSON.stringify([...new Set([...done(),f.id])])}catch{}

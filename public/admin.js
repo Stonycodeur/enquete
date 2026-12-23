@@ -3,7 +3,7 @@ const call=(a,body,params='')=>api(a,body,params,{'x-admin':encodeURIComponent(p
 const types={text:'Texte court',long:'Texte long',single:'Choix unique',multi:'Choix multiples',scale:'Note de 1 à 5',number:'Nombre',date:'Date'};
 const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const numbers=f=>{let n=0;return new Map(f.questions.map(q=>[q.id,q.ident?q.label:`${++n}. ${q.label}`]))};
-const val=a=>a?[].concat(a.v).join(' ; '):'';
+const val=a=>a?[].concat(a.v).join(' ; ')+(a.s?' : '+a.s.join(' ; '):''):'';
 function login(msg=''){app.innerHTML=`<h1>Administration</h1><form class="card"><p>Mot de passe</p><input type="password" required><p class="error">${esc(msg)}</p><button>Se connecter</button></form>`;
  $('form').onsubmit=async e=>{e.preventDefault();pass=$('input').value;
   try{cfg=await api('config');await call('responses',null,'&q=test');render()}catch(x){login(x.message)}}}
@@ -63,6 +63,7 @@ function stats(f){
   if(['single','multi','scale'].includes(q.type)){
    const labels=q.type==='scale'?['1','2','3','4','5']:q.options;
    block(title,labels,labels.map(o=>answers.filter(a=>[].concat(a.v).includes(o)).length),q.type==='single'?'doughnut':'bar');
+   if(q.suboptions?.length)block(`${title} – ${q.sublabel}`,q.suboptions,q.suboptions.map(o=>answers.filter(a=>a.s?.includes(o)).length),'bar');
    const p=answers.map(a=>a.p).filter(Boolean);if(p.length)textBlock(`${title} - précisions`,p);
   }else textBlock(title,answers.map(val).filter(Boolean))});
  $('#png').onclick=()=>{
@@ -78,7 +79,7 @@ function stats(f){
  if(scope==='all'){const days={};rows.forEach(r=>{const k=r.date.slice(0,10);days[k]=(days[k]||0)+1});
   out.insertAdjacentHTML('beforeend','<h2>Suivi de la collecte</h2>');block('Réponses reçues par jour',Object.keys(days),Object.values(days),'line')}}
 async function save(){try{await call('save',cfg);$('.msg').textContent='Modifications enregistrées.'}catch(e){$('.msg').textContent=e.message}}
-function bind(obj,el){$$('[data-k]',el).forEach(i=>i.oninput=()=>{const k=i.dataset.k;obj[k]=i.type==='checkbox'?i.checked:k==='options'?i.value.split('\n').map(s=>s.trim()).filter(Boolean):i.value})}
+function bind(obj,el){$$('[data-k]',el).forEach(i=>i.oninput=()=>{const k=i.dataset.k;obj[k]=i.type==='checkbox'?i.checked:['options','suboptions'].includes(k)?i.value.split('\n').map(s=>s.trim()).filter(Boolean):i.value})}
 const inp=(o,k,l,type='text')=>type==='checkbox'?`<label><input type="checkbox" data-k="${k}" ${o[k]?'checked':''}>${l}</label>`:`<p>${l}</p><input type="${type}" data-k="${k}" value="${esc(o[k])}">`;
 const bar='<div class="row"><button id="save">Enregistrer</button><span class="msg" role="status"></span></div>';
 function settings(){const s=cfg.settings;
@@ -92,7 +93,7 @@ function editor(f){const v=$('#view');
  ${f.questions.map((q,i)=>`<details class="card" data-i="${i}" ${q.fresh?'open':''}><summary>${esc(numbers(f).get(q.id))}</summary>${inp(q,'section','Titre de section placé avant (facultatif)')}${inp(q,'label','Question')}
  <p>Type</p><select data-k="type">${Object.entries(types).map(([k,l])=>`<option value="${k}" ${q.type===k?'selected':''}>${l}</option>`).join('')}</select>
  <p>Options des choix (une par ligne)</p><textarea data-k="options">${esc((q.options||[]).join('\n'))}</textarea>
- ${inp(q,'precision','Libellé du champ « Précisez » (vide : aucun)')}${inp(q,'when','Afficher ce champ seulement pour l’option (vide : toute réponse)')}${inp(q,'required','Réponse obligatoire','checkbox')}${inp(q,'ident','Champ d’identité (non numéroté, sans graphique)','checkbox')}${inp(q,'today','Date : préremplir avec la date du jour','checkbox')}
+ ${inp(q,'precision','Libellé du champ « Précisez » (vide : aucun)')}${inp(q,'when','Afficher ce champ seulement pour l’option (vide : toute réponse)')}${inp(q,'precision2','Libellé d’un second champ texte (vide : aucun)')}${inp(q,'sublabel','Sous-question à cocher : libellé')}<p>Sous-question : cases à cocher (une par ligne)</p><textarea data-k="suboptions">${esc((q.suboptions||[]).join('\n'))}</textarea>${inp(q,'required','Réponse obligatoire','checkbox')}${inp(q,'ident','Champ d’identité (non numéroté, sans graphique)','checkbox')}${inp(q,'today','Date : préremplir avec la date du jour','checkbox')}
  <div class="row"><button class="alt" data-m="-1">Monter</button><button class="alt" data-m="1">Descendre</button><button class="alt" data-m="copy">Dupliquer</button><button class="danger" data-m="del">Supprimer</button></div></details>`).join('')}
  <button class="alt" id="add">Ajouter une question</button>${bar}`;
  bind(f,$('#meta'));
