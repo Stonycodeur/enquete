@@ -44,10 +44,15 @@ async function saveDocx(cards,name){
  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,'').slice(0,60)+'.docx';a.click()}
 
-function chooseFormat(cards,name){
- const d=document.createElement('dialog');d.className='card';
- d.innerHTML=`<h3>Choisir le format</h3><div class="row"><button value="docx">Word (.docx) : valeurs au survol</button><button value="png" class="alt">Image (PNG)</button><button value="" class="alt">Annuler</button></div>`;
+function chooseFormat(cards,name,button){
+ const d=document.createElement('dialog');d.className='format';
+ d.innerHTML=`<h3>Choisir le format</h3><div class="row"><button value="docx">Format Word</button><button value="png" class="alt">Image (PNG)</button><button value="" class="alt">Annuler</button></div>`;
  document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+ const b=button.getBoundingClientRect(),width=document.documentElement.clientWidth;
+ d.style.top=b.bottom+scrollY+6+'px';
+ d.style.left=Math.max(8,Math.min(b.right-d.offsetWidth,width-d.offsetWidth-8))+scrollX+'px';
+ d.scrollIntoView({block:'nearest'});
+ d.onclick=e=>{const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()};
  $$('button',d).forEach(b=>b.onclick=async()=>{d.close();try{if(b.value==='png')savePng(cards,name);else if(b.value)await saveDocx(cards,name)}catch(e){alert('Échec du téléchargement : '+e.message)}})}
 
 /* Valeurs affichées sur les graphiques à l’écran et dans les images */

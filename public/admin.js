@@ -57,7 +57,7 @@ function stats(f){
    c=new Chart($('canvas',d),{plugins:[valuesPlugin],type:sel.value,data:{labels:labels.map(l=>l.length>30?l.slice(0,29)+'…':l),datasets:[{label:'Effectif',data,backgroundColor:line?colors[0]:colors,borderColor:line?colors[0]:'#fff'}]},
    options:{maintainAspectRatio:false,animation:false,plugins:{legend:{display:round}},scales:round?{}:{y:{beginAtZero:true,ticks:{precision:0}}}}});charts.push(c)};
   draw();sel.onchange=draw;
-  $('button',d).onclick=()=>chooseFormat([d],title)}
+  $('button',d).onclick=e=>chooseFormat([d],title,e.currentTarget)}
  function textBlock(title,list){const d=document.createElement('div');d.className='card';d.innerHTML=`<h3>${esc(title)}</h3>${list.length?`<ul>${list.map(t=>`<li><p>${esc(t)}</p></li>`).join('')}</ul>`:'<p>Aucune réponse.</p>'}`;out.append(d)}
  let last;
  qs.filter(x=>scope==='all'||(scope[0]==='s'?x.sec===secs[+scope.slice(1)]:x.q.id===scope.slice(1))).forEach(({q,sec})=>{
@@ -69,8 +69,8 @@ function stats(f){
    if(q.suboptions?.length)block(`${title} - ${q.sublabel}`,q.suboptions,q.suboptions.map(o=>answers.filter(a=>a.s?.includes(o)).length),'bar');
    const p=answers.map(a=>a.p).filter(Boolean);if(p.length)textBlock(`${title} - précisions`,p);
   }else textBlock(title,answers.map(val).filter(Boolean))});
- $('#png').onclick=()=>{const cards=$$('.card',out).filter(d=>$('canvas',d));
-  cards.length?chooseFormat(cards,`graphiques-${f.id}`):alert('Aucun graphique dans cette sélection (questions à réponse libre).')};
+ $('#png').onclick=e=>{const cards=$$('.card',out).filter(d=>$('canvas',d));
+  cards.length?chooseFormat(cards,`graphiques-${f.id}`,e.currentTarget):alert('Aucun graphique dans cette sélection (questions à réponse libre).')};
  if(scope==='all'){const days={};rows.forEach(r=>{const k=r.date.slice(0,10);days[k]=(days[k]||0)+1});
   out.insertAdjacentHTML('beforeend','<h2>Suivi de la collecte</h2>');block('Réponses reçues par jour',Object.keys(days),Object.values(days),'line')}}
 async function save(){try{await call('save',cfg);$('.msg').textContent='Modifications enregistrées.'}catch(e){$('.msg').textContent=e.message}}
