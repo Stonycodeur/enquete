@@ -51,7 +51,7 @@ function stats(f){
   const d=document.createElement('div');d.className='card';
   d.innerHTML=`<h3>${esc(title)}</h3><div class="row noprint"><select aria-label="Type de graphique"><option value="bar">Histogramme</option><option value="pie">Circulaire</option><option value="doughnut">Anneau</option><option value="line">Courbe</option></select><button class="alt">Télécharger (PNG)</button></div><div class="chart"><canvas></canvas></div>
   <div class="scroll"><table><tr><th>Réponse</th><th>Effectif</th><th>% des répondants</th></tr>${labels.map((l,i)=>`<tr><td>${esc(l)}</td><td>${data[i]}</td><td>${pct(data[i],rows.length)}</td></tr>`).join('')}${(()=>{const sum=(l,n,p)=>`<tr class="sum"><td>${l}</td><td>${n}</td><td>${p}</td></tr>`,none=rows.length-data.reduce((t,n)=>t+n,0);
-   return kind==='doughnut'?(none>0?sum('Sans réponse',none,pct(none,rows.length)):'')+sum('Total',rows.length,pct(rows.length,rows.length)):sum('Nombre total de répondants',rows.length,'')})()}</table></div>`;
+   return kind==='doughnut'?(cfg.settings.rowNone&&none>0?sum('Sans réponse',none,pct(none,rows.length)):'')+(cfg.settings.rowTotal?sum('Total',rows.length,pct(rows.length,rows.length)):''):cfg.settings.rowTotal?sum('Nombre total de répondants',rows.length,''):''})()}</table></div>`;
   out.append(d);let c;const sel=$('select',d);sel.value=kind;
   const draw=()=>{c?.destroy();const round=['pie','doughnut'].includes(sel.value),line=sel.value==='line';
    c=new Chart($('canvas',d),{type:sel.value,data:{labels:labels.map(l=>l.length>30?l.slice(0,29)+'…':l),datasets:[{label:'Effectif',data,backgroundColor:line?colors[0]:colors,borderColor:line?colors[0]:'#fff'}]},
@@ -80,6 +80,7 @@ const bar='<div class="row"><button id="save">Enregistrer</button><span class="m
 function settings(){const s=cfg.settings;
  $('#view').innerHTML=`<div class="card">${inp(s,'title','Titre')}<p>Texte d’accueil</p><textarea data-k="intro">${esc(s.intro)}</textarea>
  ${inp(s,'emailRequired','Obliger l’adresse e-mail pour répondre (sinon l’anonymat est permis)','checkbox')}<label><input type="checkbox" data-k="pngTitle" ${s.pngTitle!==false?'checked':''}>Inclure le titre de la question dans les images de graphiques téléchargées</label>
+ ${inp(s,'rowNone','Ajouter la ligne « Sans réponse » dans les tableaux des graphiques (choix unique)','checkbox')}${inp(s,'rowTotal','Ajouter la ligne « Total » dans les tableaux des graphiques','checkbox')}
  ${inp(s,'proposeNext','Proposer le questionnaire suivant après l’envoi','checkbox')}
  <p>Parcours</p><select data-k="mode"><option value="choix">Le répondant choisit son profil</option><option value="suite" ${s.mode==='suite'?'selected':''}>Les questionnaires s’enchaînent dans l’ordre</option></select>
  ${inp(s,'deadline','Date limite (vide : aucune)','date')}</div>${bar}`;
